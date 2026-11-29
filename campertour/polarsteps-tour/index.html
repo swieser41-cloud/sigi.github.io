@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Campertour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{
+    --paper:#f6f1e7; --card:#fffdf8; --ink:#2b2620; --muted:#7a6f62; --line:#e4dccd;
+    --accent:#c2562f; --accent2:#2f6f6a;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+  h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:700;margin:0}
+
+  .hero{position:relative;min-height:62vh;display:flex;align-items:flex-end;color:#fff;overflow:hidden}
+  .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 30%,rgba(0,0,0,.65))}
+  .hero .inner{position:relative;z-index:1;padding:48px 6vw;max-width:1100px}
+  .hero .eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:13px;opacity:.9}
+  .hero h1{font-size:clamp(36px,6vw,72px);line-height:1.05;margin:8px 0 12px}
+  .hero p{margin:0;font-size:18px;opacity:.95}
+
+  .stats{display:flex;flex-wrap:wrap;gap:12px 40px;padding:22px 6vw;background:var(--card);border-bottom:1px solid var(--line)}
+  .stat b{display:block;font-family:Fraunces,serif;font-size:28px;color:var(--accent)}
+  .stat span{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0}
+  #map{position:sticky;top:0;height:100vh;border-right:1px solid var(--line)}
+  .timeline{padding:32px 4vw 80px}
+
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:0 0 22px;scroll-margin-top:20px;transition:box-shadow .2s,border-color .2s}
+  .step.active{border-color:var(--accent);box-shadow:0 6px 24px rgba(194,86,47,.12)}
+  .step header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:10px}
+  .day{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent2)}
+  .step h3{font-size:24px;line-height:1.2;margin-top:2px}
+  .meta{font-size:14px;color:var(--muted)}
+  .wx{font-size:14px;color:var(--muted);white-space:nowrap;text-align:right}
+  .wx .t{display:block;font-family:Fraunces,serif;font-size:22px;color:var(--ink)}
+  .text{white-space:pre-line;margin:8px 0 0}
+
+  .gallery{columns:3 170px;column-gap:8px;margin-top:16px}
+  .gallery.two{columns:2}
+  .gallery.one{columns:1;text-align:center}
+  .tile{position:relative;display:block;width:100%;margin:0 0 8px;break-inside:avoid;overflow:hidden;border-radius:8px;cursor:zoom-in;background:#e9e2d4;border:0;padding:0}
+  .tile img{width:100%;height:auto;display:block;transition:opacity .2s}
+  .tile:hover img{opacity:.88}
+  .gallery.one .tile{display:inline-block;width:auto;max-width:100%}
+  .gallery.one .tile img{width:auto;max-width:100%;max-height:640px}
+  .tile .play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:42px;text-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none}
+
+  .lb{position:fixed;inset:0;background:rgba(20,16,12,.94);display:none;align-items:center;justify-content:center;z-index:2000}
+  .lb.open{display:flex}
+  .lb img,.lb video{display:block;max-width:96vw;max-height:96vh;width:auto;height:auto;object-fit:contain;border-radius:4px}
+  .lb{cursor:zoom-out}
+  .lb button{text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .lb button{position:absolute;background:none;border:0;color:#fff;font-size:40px;cursor:pointer;padding:16px;opacity:.8}
+  .lb button:hover{opacity:1}
+  .lb .x{top:6px;right:12px}.lb .prev{left:8px}.lb .next{right:8px}
+  .lb .cap{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#ddd;font-size:14px}
+
+  #map.leaflet-container{cursor:default}
+  .pin{cursor:pointer;background:var(--accent);width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .pin.on{background:var(--accent2);transform:scale(1.5)}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:30px}
+
+  /* Bearbeiten */
+  .text:empty{display:none}
+  .btn{font:500 14px Inter,system-ui,sans-serif;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+  .btn:hover{border-color:var(--ink)}
+  .btn.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+  .btn.danger{color:#b3261e;border-color:#e8c4c0}
+  .btn.danger:hover{background:#b3261e;color:#fff;border-color:#b3261e}
+  #editToggle{position:fixed;right:18px;bottom:18px;z-index:1500;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+  body.editing #editToggle{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tools{display:none;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+  body.editing .tools{display:flex}
+  .step.gone{display:none}
+  body.editing .step.gone{display:block;opacity:.5;border-style:dashed}
+  body.editing .step.gone .gallery{display:none}
+  .badge{display:none;font-size:12px;font-weight:600;color:#b3261e;margin-left:8px}
+  body.editing .step.gone .badge{display:inline}
+  textarea.edit{width:100%;min-height:180px;margin-top:10px;padding:12px;font:16px/1.6 Inter,system-ui,sans-serif;border:1px solid var(--accent2);border-radius:8px;resize:vertical;background:#fff}
+  .dlg{position:fixed;inset:0;background:rgba(20,16,12,.55);display:none;align-items:center;justify-content:center;z-index:3000}
+  .dlg.open{display:flex}
+  .dlg form{background:var(--card);border-radius:14px;padding:24px;width:min(380px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .dlg h3{font-size:20px;margin-bottom:8px}
+  .dlg p{margin:0 0 14px;color:var(--muted)}
+  .dlg input{width:100%;padding:10px 12px;font:16px Inter,sans-serif;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+  .dlg .err{color:#b3261e;font-size:14px;min-height:20px}
+  .dlg .row{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:3500;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    #map{position:relative;height:55vh;border-right:0;border-bottom:1px solid var(--line)}
+    .timeline{padding:20px 14px 60px}
+    .step{padding:18px}
+  }
+</style>
+</head>
+<body data-slug="polarsteps-tour">
+<section class="hero">
+  <img id="cover" alt="">
+  <div class="inner">
+    <div class="eyebrow" id="dates"></div>
+    <h1 id="title"></h1>
+    <p id="summary"></p>
+  </div>
+</section>
+<div class="stats" id="stats"></div>
+<div class="layout">
+  <div id="map"></div>
+  <main class="timeline" id="timeline"></main>
+</div>
+<footer><a href="../" style="color:inherit">← Alle Touren</a> · Exportiert aus Polarsteps · Karte © Esri und Partner</footer>
+
+<button class="btn" id="editToggle">✏️ Bearbeiten</button>
+
+<div class="dlg" id="pwDlg">
+  <form>
+    <h3>Bearbeiten</h3>
+    <p>Bitte Passwort eingeben.</p>
+    <input type="password" id="pwInput" autocomplete="current-password" placeholder="Passwort">
+    <div class="err" id="pwErr"></div>
+    <div class="row"><button type="button" class="btn" data-close>Abbrechen</button><button type="submit" class="btn primary">Anmelden</button></div>
+  </form>
+</div>
+
+<div class="dlg" id="confirmDlg">
+  <form>
+    <h3>Etappe löschen?</h3>
+    <p id="confirmText"></p>
+    <div class="row"><button type="button" class="btn" data-close>Abbrechen</button><button type="submit" class="btn danger">Löschen</button></div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="lb" id="lb">
+  <button class="x" aria-label="Schließen">×</button>
+  <button class="prev" aria-label="Zurück">‹</button>
+  <div id="lbBody"></div>
+  <button class="next" aria-label="Weiter">›</button>
+  <div class="cap" id="lbCap"></div>
+</div>
+
+<script src="../lock.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(async () => {
+const SLUG = document.body.dataset.slug;
+const T = await Lock.json(SLUG + '/data.json');
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const fmt = (d, o) => new Date(d).toLocaleDateString('de-DE', o);
+const WX = {'clear-day':'☀️','clear-night':'🌙','partly-cloudy-day':'⛅','partly-cloudy-night':'☁️','cloudy':'☁️','rain':'🌧️','snow':'❄️','sleet':'🌨️','wind':'💨','fog':'🌫️'};
+
+document.title = T.title;
+$('#title').textContent = T.title;
+$('#summary').textContent = T.summary;
+$('#dates').textContent = fmt(T.start, {day:'numeric',month:'long',year:'numeric'}) + ' – ' + fmt(T.end, {day:'numeric',month:'long',year:'numeric'});
+if (T.cover) Lock.url(SLUG + '/' + T.cover, 'image/jpeg').then(u => { $('#cover').src = u; });
+
+const days = Math.max(...T.steps.map(s => s.day));
+const nMedia = T.steps.reduce((a, s) => a + s.media.length, 0);
+[[days,'Tage'],[T.km.toLocaleString('de-DE'),'Kilometer'],[T.countries.length,'Länder'],[T.steps.length,'Etappen'],[nMedia,'Fotos & Videos']]
+  .forEach(([v, l]) => { const d = el('div','stat'); d.append(el('b',null,v), el('span',null,l)); $('#stats').append(d); });
+
+// Karte
+const map = L.map('map', {zoomControl: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false, dragging: false, zoomSnap: 0.1});
+const esri = (svc, label) => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/' + svc + '/MapServer/tile/{z}/{y}/{x}', {maxZoom: 18, attribution: 'Karte: ' + label + ' © Esri'});
+const street = esri('World_Street_Map', 'Esri, HERE, Garmin, OpenStreetMap-Mitwirkende').addTo(map);
+const all = [];
+T.route.forEach(seg => { L.polyline(seg, {color:'#c2562f', weight:3, opacity:.8}).addTo(map); all.push(...seg); });
+const markers = [];
+T.steps.forEach((s, i) => {
+  if (s.lat == null) return;
+  const m = L.marker([s.lat, s.lon], {icon: L.divIcon({className:'', html:'<div class="pin"></div>', iconSize:[14,14]})})
+    .addTo(map).bindTooltip(s.name);
+  m.on('click', () => document.getElementById('step-' + i).scrollIntoView({behavior:'smooth', block:'start'}));
+  markers[i] = m; all.push([s.lat, s.lon]);
+});
+const fit = () => { map.invalidateSize(); if (all.length) map.fitBounds(all, {padding:[30,30], animate:false}); };
+fit(); addEventListener('resize', fit);
+
+// Zeitleiste
+const flat = []; // für die Lightbox
+T.steps.forEach((s, i) => {
+  const card = el('article', 'step'); card.id = 'step-' + i; card.dataset.i = i;
+  const head = el('header');
+  const left = el('div');
+  left.append(el('div','day','Tag ' + s.day), el('h3', null, s.name),
+    el('div','meta', [s.country, fmt(s.date, {weekday:'long', day:'numeric', month:'long', year:'numeric'})].filter(Boolean).join(' · ')));
+  head.append(left);
+  if (s.temp != null) { const w = el('div','wx'); w.append(el('span','t', (WX[s.weather]||'') + ' ' + Math.round(s.temp) + '°')); head.append(w); }
+  card.append(head);
+  left.querySelector('h3').append(el('span','badge','gelöscht'));
+  card.append(el('p','text', s.text));
+  card.dataset.id = s.id != null ? s.id : i;
+  if (s.media.length) {
+    const g = el('div', 'gallery' + (s.media.length === 1 ? ' one' : s.media.length === 2 ? ' two' : ''));
+    s.media.forEach(m => {
+      const idx = flat.push({...m, where: s.name}) - 1;
+      const b = el('button','tile'); b.setAttribute('aria-label', m.video ? 'Video abspielen' : 'Foto vergrößern');
+      const im = el('img'); Lock.lazyImg(im, SLUG + '/' + m.img); im.alt = s.name;      b.append(im); if (m.video) b.append(el('span','play','▶'));
+      b.onclick = () => openLb(idx);
+      g.append(b);
+    });
+    card.append(g);
+  }
+  const tools = el('div','tools');
+  const bEdit = el('button','btn','✏️ Text bearbeiten'); bEdit.onclick = () => editText(card, s);
+  const bDel = el('button','btn danger','🗑️ Etappe löschen'); bDel.onclick = () => askDelete(card, s);
+  const bRes = el('button','btn','↩︎ Wiederherstellen'); bRes.onclick = () => save('restore', {id: card.dataset.id});
+  tools.append(bEdit, bDel, bRes);
+  card.append(tools);
+  $('#timeline').append(card);
+});
+
+// ---------- Bearbeiten (Passwort, Löschen, Text) ----------
+let EDITS = {hidden: [], text: {}};
+let PW = null;
+try { PW = sessionStorage.getItem('tourpw'); } catch (e) {}
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2500); };
+
+function applyEdits() {
+  const hidden = new Set((EDITS.hidden || []).map(String));
+  document.querySelectorAll('.step').forEach(card => {
+    const i = +card.dataset.i, id = card.dataset.id, s = T.steps[i];
+    const gone = hidden.has(String(id));
+    card.classList.toggle('gone', gone);
+    const txt = EDITS.text && Object.prototype.hasOwnProperty.call(EDITS.text, id) ? EDITS.text[id] : s.text;
+    const p = card.querySelector('p.text'); if (p) p.textContent = txt;
+    const [bEdit, bDel, bRes] = card.querySelectorAll('.tools .btn');
+    bEdit.style.display = gone ? 'none' : ''; bDel.style.display = gone ? 'none' : ''; bRes.style.display = gone ? '' : 'none';
+    const m = markers[i];
+    if (m) { if (gone && !document.body.classList.contains('editing')) m.remove(); else m.addTo(map); }
+  });
+}
+
+async function loadEdits() {
+  try { const r = await fetch('edits.json?' + Date.now(), {cache: 'no-store'}); if (r.ok) EDITS = Object.assign({hidden: [], text: {}}, await r.json()); } catch (e) {}
+  applyEdits();
+}
+
+async function api(action, extra) {
+  const r = await fetch('save.php', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({pw: PW, action}, extra || {}))});
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ('Server antwortet nicht richtig (' + r.status + '). Läuft PHP?'));
+  return j;
+}
+
+async function save(action, extra) {
+  try { const j = await api(action, extra); EDITS = j.edits; applyEdits(); toast('Gespeichert'); return true; }
+  catch (e) { toast('Fehler: ' + e.message); return false; }
+}
+
+function setEditing(on) {
+  document.body.classList.toggle('editing', on);
+  $('#editToggle').textContent = on ? '✓ Bearbeiten beenden' : '✏️ Bearbeiten';
+  applyEdits();
+}
+
+const openDlg = id => { $(id).classList.add('open'); };
+const closeDlg = id => { $(id).classList.remove('open'); };
+document.querySelectorAll('.dlg [data-close]').forEach(b => b.onclick = () => b.closest('.dlg').classList.remove('open'));
+
+$('#editToggle').onclick = () => {
+  if (document.body.classList.contains('editing')) { setEditing(false); return; }
+  $('#pwInput').value = ''; $('#pwErr').textContent = ''; openDlg('#pwDlg'); setTimeout(() => $('#pwInput').focus(), 50);
+};
+$('#pwDlg form').onsubmit = async ev => {
+  ev.preventDefault();
+  PW = $('#pwInput').value;
+  try { const j = await api('login'); EDITS = j.edits; try { sessionStorage.setItem('tourpw', PW); } catch (e) {} closeDlg('#pwDlg'); setEditing(true); }
+  catch (e) { $('#pwErr').textContent = e.message; PW = null; }
+};
+
+let pendingDelete = null;
+function askDelete(card, s) {
+  pendingDelete = card;
+  $('#confirmText').textContent = 'Tag ' + s.day + ' · ' + s.name + ' wird auf der Seite ausgeblendet. Du kannst sie im Bearbeiten-Modus jederzeit wiederherstellen.';
+  openDlg('#confirmDlg');
+}
+$('#confirmDlg form').onsubmit = async ev => {
+  ev.preventDefault(); closeDlg('#confirmDlg');
+  if (pendingDelete) await save('delete', {id: pendingDelete.dataset.id});
+  pendingDelete = null;
+};
+
+function editText(card, s) {
+  if (card.querySelector('textarea.edit')) return;
+  const p = card.querySelector('p.text'); const tools = card.querySelector('.tools');
+  const ta = el('textarea','edit'); ta.value = p.textContent;
+  const row = el('div','tools'); row.style.display = 'flex';
+  const bSave = el('button','btn primary','Speichern'), bCancel = el('button','btn','Abbrechen'), bOrig = el('button','btn','Originaltext');
+  const done = () => { ta.remove(); row.remove(); p.style.display = ''; tools.style.display = ''; };
+  bCancel.onclick = done;
+  bOrig.onclick = () => { ta.value = s.text; ta.focus(); };
+  bSave.onclick = async () => { bSave.disabled = true; if (await save('text', {id: card.dataset.id, text: ta.value})) done(); bSave.disabled = false; };
+  row.append(bSave, bCancel, bOrig);
+  p.style.display = 'none'; tools.style.display = 'none';
+  p.after(ta, row); ta.focus();
+}
+
+if (T.readonly) { $('#editToggle').remove(); } else { loadEdits(); }
+
+// aktive Etappe auf der Karte hervorheben
+let active = -1;
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const i = +e.target.dataset.i; if (i === active) return;
+  document.querySelectorAll('.step.active').forEach(x => x.classList.remove('active'));
+  e.target.classList.add('active');
+  if (markers[active]) markers[active].getElement()?.firstChild?.classList.remove('on');
+  active = i;
+  if (markers[i]) markers[i].getElement()?.firstChild?.classList.add('on');
+}), {rootMargin: '-40% 0px -55% 0px'});
+document.querySelectorAll('.step').forEach(s => io.observe(s));
+
+// Lightbox
+let cur = 0;
+function openLb(i) {
+  cur = (i + flat.length) % flat.length; const m = flat[cur]; const body = $('#lbBody'); body.innerHTML = '';
+  if (m.video) { const v = el('video'); v.controls = true; v.playsInline = true; body.append(v); Lock.url(SLUG + '/' + m.img, 'image/jpeg').then(u => { v.poster = u; }); Lock.url(SLUG + '/' + m.video, 'video/mp4').then(u => { if (flat[cur] === m) { v.src = u; v.play().catch(() => {}); } }); }
+  else { const im = el('img'); im.alt = m.where; body.append(im); Lock.url(SLUG + '/' + m.img, 'image/jpeg').then(u => { im.src = u; }); }
+  $('#lbCap').textContent = m.caption || '';
+  $('#lb').classList.add('open');
+}
+function closeLb() { $('#lb').classList.remove('open'); $('#lbBody').innerHTML = ''; }
+$('#lb .x').onclick = closeLb;
+$('#lb .prev').onclick = () => openLb(cur - 1);
+$('#lb .next').onclick = () => openLb(cur + 1);
+$('#lb').onclick = e => { if (e.target.id === 'lb' || e.target.id === 'lbBody' || e.target.tagName === 'IMG') closeLb(); };
+addEventListener('keydown', e => {
+  if (!$('#lb').classList.contains('open')) return;
+  if (e.key === 'Escape') closeLb(); if (e.key === 'ArrowLeft') openLb(cur - 1); if (e.key === 'ArrowRight') openLb(cur + 1);
+});
+})();
+</script>
+</body>
+</html>

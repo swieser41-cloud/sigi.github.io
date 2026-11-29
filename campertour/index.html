@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Campertour</title>
+<style>
+  :root { --accent:#3498DB; --text:#333; --muted:#6b7680; --rule:#dfe4e8; --box-bg:#fff; --tile-bg:#f7f9fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#fff; color:var(--text); font:15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:28px; margin:0 0 4px; padding-bottom:8px; border-bottom:3px solid var(--accent); display:flex; justify-content:space-between; align-items:baseline; }
+  h1 button { font:13px inherit; background:none; border:0; color:var(--muted); cursor:pointer; }
+  .trips { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin:16px 0 0; }
+  .trip { display:flex; flex-direction:column; background:var(--box-bg); border:1px solid var(--rule); border-radius:10px; overflow:hidden; color:var(--text); text-decoration:none; transition:border-color .2s, box-shadow .2s, transform .2s; }
+  a.trip:hover { border-color:var(--accent); box-shadow:0 6px 18px rgba(52,152,219,.18); transform:translateY(-2px); }
+  .trip .pic { aspect-ratio:16/10; background:var(--tile-bg) center/cover no-repeat; display:grid; place-items:center; color:var(--muted); font-size:38px; }
+  .trip .txt { padding:12px 14px 14px; border-top:4px solid var(--accent); }
+  .trip .year { font-size:12px; font-weight:600; letter-spacing:.08em; color:var(--accent); text-transform:uppercase; }
+  .trip b { display:block; font-size:17px; margin:2px 0 4px; }
+  a.trip b::after { content:" ↗"; color:var(--accent); font-weight:400; }
+  .trip span { display:block; font-size:13px; color:var(--muted); }
+  .trip.soon { border-style:dashed; }
+  .trip.soon .txt { border-top-color:var(--rule); }
+  footer { margin-top:40px; color:var(--muted); font-size:13px; text-align:center; letter-spacing:.5px; }
+  @media (max-width:760px) { .trips { grid-template-columns:1fr; } }
+  @media (prefers-color-scheme: dark) {
+    :root { --text:#e4e8eb; --muted:#9aa5ad; --rule:#3a4248; --box-bg:#1f2427; --tile-bg:#262c30; }
+    body { background:#1b1f22; }
+  }
+</style>
+</head>
+<body>
+<main id="main" hidden>
+<h1>Campertour <button id="logout">Abmelden</button></h1>
+<div class="trips" id="trips"></div>
+<footer>© 2026 SIGI WIESER</footer>
+</main>
+<script src="lock.js"></script>
+<script>
+(async () => {
+  const data = await Lock.json('overview.json');
+  const box = document.getElementById('trips');
+  for (const c of data.cards) {
+    const a = document.createElement(c.href ? 'a' : 'div');
+    a.className = 'trip' + (c.href ? '' : ' soon');
+    if (c.href) a.href = c.href;
+    const pic = document.createElement('div'); pic.className = 'pic';
+    if (c.cover) Lock.url(c.cover, 'image/jpeg').then(u => { pic.style.backgroundImage = 'url(' + u + ')'; });
+    else pic.textContent = '🗺️';
+    const txt = document.createElement('div'); txt.className = 'txt';
+    for (const [tag, cls, v] of [['div', 'year', c.year], ['b', '', c.title], ['span', '', c.sub]]) {
+      const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = v; txt.append(e);
+    }
+    a.append(pic, txt); box.append(a);
+  }
+  document.getElementById('logout').onclick = Lock.logout;
+  document.getElementById('main').hidden = false;
+})();
+</script>
+</body>
+</html>
