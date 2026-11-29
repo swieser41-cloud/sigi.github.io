@@ -2,7 +2,7 @@
 // Der Schlüssel wird mit PBKDF2 aus dem Passwort abgeleitet und nur für die
 // Dauer der Browser-Sitzung (sessionStorage) gemerkt.
 const Lock = (() => {
-  const CFG = {"salt": "psPj21t33rRYzBUXDYcnjQ==", "iter": 600000, "nameSalt": "7046e81784606ed1f45b56c6b9db9faa"};
+  const CFG = {"salt": "UnGea3TZTFaJVv86vVrbPA==", "iter": 600000, "nameSalt": "63feefcdaf84791810d7cbed7cf30ac7"};
   const BASE = new URL('.', document.currentScript.src).href;
   const te = new TextEncoder();
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
